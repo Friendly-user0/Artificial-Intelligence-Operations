@@ -1,0 +1,11 @@
+# Ignore the virtual environment folder
+venv/
+.venv/
+env/
+
+# Ignore Python compiling/caching leftovers
+__pycache__/
+*.pyc
+
+# Ignore local secret configurations (CRITICAL)
+.env

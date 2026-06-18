@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intelligence Interface Project</title>
+  <link rel="icon" href="https://avatars.githubusercontent.com/u/214543684?v=4" />
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* --- INHERITED SYSTEM DESIGN & SOLARPUNK PALETTE --- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      cursor: none;
+    }
+
+    :root {
+      --bg-color: #eae1d4;         /* Richer, deeper warm-sand background base */
+      --text-main: #1a1d24;        /* Deep charcoal for crisp text contrast */
+      --text-muted: #586171;       /* Muted slate-gray for status codes */
+      --accent-orange: #ff6b35;    /* Vibrant solar orange for prompts/actions */
+      --accent-blue: #ffb703;      /* Warm amber secondary highlight */  
+      --card-bg: rgba(255, 255, 255, 0.88); /* Crisp, high-contrast whitish milk-glass panel */
+      --card-border: rgba(255, 107, 53, 0.22); /* Orange-tinted structural borders */
+      --glass-blur: blur(20px);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Webkit Scrollbars */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #dcd4bc; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-orange); }
+
+    /* --- BACKGROUND PARTICLES & NOISE --- */
+    #matrix-bg {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -3;
+      background: radial-gradient(circle at center, #f5efe6, #d7cbba);
+    }
+    .noise {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E');
+      opacity: 0.04; z-index: -2; pointer-events: none;
+    }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.55;
+      animation: float 12s infinite alternate ease-in-out; z-index: -3;
+    }
+    .orb-1 { width: 500px; height: 500px; background: #ffd0b3; top: -10%; left: 10%; }
+    .orb-2 { width: 600px; height: 600px; background: #ffbe73; bottom: -20%; right: -10%; animation-delay: -4s; }
+    @keyframes float { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(40px, 60px) scale(1.08); } }
+
+    /* --- PERIPHERAL CURSOR ENGINE --- */
+    .cursor-dot {
+      width: 6px; height: 6px; background: var(--accent-orange);
+      position: fixed; top: 0; left: 0; border-radius: 50%; pointer-events: none; z-index: 9999;
+    }
+    .cursor-outline {
+      width: 34px; height: 34px; border: 1px solid var(--accent-orange);
+      position: fixed; top: 0; left: 0; border-radius: 50%; pointer-events: none; z-index: 9998;
+      transition: width 0.3s, height 0.3s, background-color 0.3s, border-color 0.3s;
+    }
+    .cursor-hover {
+      width: 50px; height: 50px; background-color: rgba(255, 107, 53, 0.08); border-color: var(--accent-orange); backdrop-filter: blur(2px);
+    }
+
+    /* --- THE MAIN TERMINAL WINDOW PANEL (WITH CONSTANT SUBTLE MOTION) --- */
+    .terminal-window {
+      width: 90%;
+      max-width: 850px;
+      height: 80vh;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      backdrop-filter: var(--glass-blur);
+      box-shadow: 0 35px 80px rgba(135, 110, 90, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      /* Dynamic fluid floating loop */
+      animation: windowFloat 7s infinite ease-in-out;
+    }
+
+    @keyframes windowFloat {
+      0% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(0.15deg); box-shadow: 0 45px 90px rgba(255, 107, 53, 0.15); }
+      100% { transform: translateY(0px) rotate(0deg); }
+    }
+
+    /* Top Control bar */
+    .terminal-header {
+      padding: 15px 20px;
+      background: rgba(0, 0, 0, 0.02);
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .window-title {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.85rem;
+      color: var(--accent-orange);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .window-controls {
+      display: flex;
+      gap: 8px;
+    }
+    .control-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: rgba(0,0,0,0.1);
+    }
+    .control-dot.red { background: #ef4444; opacity: 0.7; }
+    .control-dot.yellow { background: #eab308; opacity: 0.7; }
+    .control-dot.green { background: #22c55e; opacity: 0.7; }
+
+    /* Feed Screen Space */
+    .chat-screen {
+      flex: 1;
+      padding: 25px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* MODERN MESSAGE APPEARANCE ANIMATION (FADE + SPRING RISE) */
+    .message {
+      max-width: 85%;
+      padding: 14px 18px;
+      border-radius: 8px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      opacity: 0;
+      transform: translateY(18px);
+      animation: messageReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes messageReveal {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Input Entry Message from User */
+    .message.user {
+      align-self: flex-end;
+      background: rgba(255, 107, 53, 0.14);
+      border: 1px solid rgba(255, 107, 53, 0.3);
+      color: var(--text-main);
+      border-top-right-radius: 2px;
+    }
+
+    /* Output Responses from Gemini Client Engine */
+    .message.assistant {
+      align-self: flex-start;
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      color: var(--text-main);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.03);
+      border-top-left-radius: 2px;
+    }
+
+    /* SYSTEM WELCOME TYPING STYLES */
+    .system-status {
+      font-family: 'Fira Code', monospace;
+      color: #e25c28;
+      opacity: 0.95;
+    }
+    .welcome-line {
+      opacity: 0;
+      transform: translateY(10px);
+      animation: welcomeFadeIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .w-line-1 { animation-delay: 0.3s; }
+    .w-line-2 { animation-delay: 0.9s; }
+
+    @keyframes welcomeFadeIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- ENTRY BOX CONTROLS --- */
+    .input-area {
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.01);
+      border-top: 1px solid var(--card-border);
+    }
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 5px 15px;
+      transition: all 0.3s;
+    }
+    .input-wrapper:focus-within {
+      border-color: var(--accent-orange);
+      background: #fff;
+      box-shadow: 0 0 20px rgba(255, 107, 53, 0.15);
+    }
+    .terminal-prompt {
+      font-family: 'Fira Code', monospace;
+      color: var(--accent-orange);
+      margin-right: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      user-select: none;
+    }
+    .chat-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-family: 'Fira Code', monospace;
+      font-size: 0.95rem;
+      padding: 10px 0;
+    }
+    .chat-input::placeholder {
+      color: #929da9;
+    }
+    .submit-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      transition: color 0.3s, transform 0.2s;
+      padding: 5px 10px;
+    }
+    .submit-btn:hover {
+      color: var(--accent-orange);
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor-dot" id="cursor-dot"></div>
+  <div class="cursor-outline" id="cursor-outline"></div>
+
+  <canvas id="matrix-bg"></canvas>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="noise"></div>
+
+  <div class="terminal-window">
+    <div class="terminal-header">
+      <div class="window-title">
+        <i class="fa-solid fa-terminal"></i>
+        <span>Chat with me! 😄</span>
+      </div>
+      <div class="window-controls">
+        <div class="control-dot red"></div>
+        <div class="control-dot yellow"></div>
+        <div class="control-dot green"></div>
+      </div>
+    </div>
+
+    <div class="chat-screen" id="chat-screen">
+      <div class="system-status">
+        <h3 class="welcome-line w-line-1">SYSTEM ONLINE: Welcome to our First Conversation...</h3>
+        <h4 class="welcome-line w-line-2" style="margin-top: 6px; font-weight: 400;">What do you have in mind?</h4>
+      </div>
+    </div>
+
+    <form class="input-area" id="command-form">
+      <div class="input-wrapper">
+        <span class="terminal-prompt">guest@nish:~$</span>
+        <input type="text" id="user-input" class="chat-input" placeholder="Start your conversation..." autocomplete="off" required />
+        <button type="submit" class="submit-btn"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // --- INTENTIONAL LERPING CURSOR ENGINE ---
+    const cursorDot = document.getElementById("cursor-dot");
+    const cursorOutline = document.getElementById("cursor-outline");
+    let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    let dotPos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    let outlinePos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+    window.addEventListener("mousemove", (e) => {
+      mouse.x = e.clientX; mouse.y = e.clientY;
+    });
+
+    function renderCursor() {
+      dotPos.x += (mouse.x - dotPos.x) * 0.8;
+      dotPos.y += (mouse.y - dotPos.y) * 0.8;
+      outlinePos.x += (mouse.x - outlinePos.x) * 0.15;
+      outlinePos.y += (mouse.y - outlinePos.y) * 0.15;
+
+      if(cursorDot && cursorOutline) {
+        cursorDot.style.transform = `translate3d(calc(${dotPos.x}px - 50%), calc(${dotPos.y}px - 50%), 0)`;
+        cursorOutline.style.transform = `translate3d(calc(${outlinePos.x}px - 50%), calc(${outlinePos.y}px - 50%), 0)`;
+      }
+      requestAnimationFrame(renderCursor);
+    }
+    requestAnimationFrame(renderCursor);
+
+    // Dynamic Elements Hover State Bindings
+    const interactives = document.querySelectorAll("input, button");
+    interactives.forEach(el => {
+      el.addEventListener("mouseenter", () => cursorOutline.classList.add("cursor-hover"));
+      el.addEventListener("mouseleave", () => cursorOutline.classList.remove("cursor-hover"));
+    });
+
+    // --- ENHANCED DYNAMIC VELOCITY EMBERS ENGINE ---
+    const canvas = document.getElementById("matrix-bg");
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+      window.addEventListener("resize", () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
+
+      const particles = [];
+      // Increased particle volume to 75 for rich, active canvas density
+      for (let i = 0; i < 75; i++) {
+        particles.push({
+          x: Math.random() * w, 
+          y: Math.random() * h,
+          // Upgraded physical speed arrays to bring prominent active canvas motion
+          vx: (Math.random() - 0.5) * 1.1, 
+          vy: (Math.random() - 0.5) * 1.1,
+          size: Math.random() * 3.5 + 1.5
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < particles.length; i++) {
+          let p = particles[i];
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+          
+          // Enhanced tracking contrast opacity rules
+          ctx.fillStyle = "rgba(255, 107, 53, 0.42)";
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            let p2 = particles[j];
+            let dx = p.x - p2.x; let dy = p.y - p2.y;
+            let dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 150) {
+              ctx.strokeStyle = "rgba(255, 107, 53, 0.08)";
+              ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // --- SECURE ASYNC CHAT ROUTING GATEWAYS ---
+    const form = document.getElementById("command-form");
+    const inputField = document.getElementById("user-input");
+    const chatScreen = document.getElementById("chat-screen");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = inputField.value.trim();
+      if (!message) return;
+
+      appendMessage(message, "user");
+      inputField.value = "";
+
+      // Render Computing Status Tracer Block
+      const loadingId = "loader-" + Date.now();
+      const loaderDiv = document.createElement("div");
+      loaderDiv.id = loadingId;
+      loaderDiv.className = "system-status welcome-line";
+      loaderDiv.innerText = "thinking...";
+      chatScreen.appendChild(loaderDiv);
+      chatScreen.scrollTop = chatScreen.scrollHeight;
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: message })
+        });
+
+        const data = await response.json();
+        document.getElementById(loadingId).remove();
+
+        if (response.ok) {
+          appendMessage(data.response, "assistant");
+        } else {
+          appendMessage(`ERROR: ${data.detail || "Connection lost to execution environment."}`, "assistant");
+        }
+      } catch (err) {
+        document.getElementById(loadingId).remove();
+        appendMessage("CRITICAL EXCEPTION: Main integration relay link timed out.", "assistant");
+      }
+    });
+
+    function appendMessage(text, sender) {
+      const msgDiv = document.createElement("div");
+      msgDiv.className = `message ${sender}`;
+      msgDiv.innerText = text;
+      chatScreen.appendChild(msgDiv);
+      chatScreen.scrollTop = chatScreen.scrollHeight;
+    }
+  </script>
+</body>
+</html>
